@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebView check</title>
+<style>
+  body { font: 14px -apple-system, Roboto, sans-serif; margin: 12px; background: #fff; color: #111; }
+  h2 { font-size: 15px; margin: 16px 0 6px; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #f0f0f0; padding: 8px; }
+  .row { padding: 3px 0; border-bottom: 1px solid #e5e5e5; }
+  .ok { color: #0a7d28; }
+  .no { color: #c00; font-weight: bold; }
+  #chrome { font-size: 22px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!--
+  Deliberately written in ES5 only: no const/let, no arrow functions, no
+  template literals. The whole point is that this page must run on the very
+  engine that is too old to run the card, so it cannot itself use anything
+  the engine might reject.
+-->
+
+<h2>Chromium</h2>
+<div id="chrome">?</div>
+<pre id="ua"></pre>
+
+<h2>Syntax</h2>
+<div id="syntax"></div>
+
+<h2>Runtime-APIs</h2>
+<div id="api"></div>
+
+<h2>CSS</h2>
+<div id="css"></div>
+
+<script>
+(function () {
+  var ua = navigator.userAgent;
+  document.getElementById("ua").textContent = ua;
+
+  var m = ua.match(/Chrom(?:e|ium)\/(\d+)/);
+  document.getElementById("chrome").textContent = m ? "Chromium " + m[1] : "kein Chromium im User-Agent";
+
+  function line(hostId, label, pass) {
+    var d = document.createElement("div");
+    d.className = "row";
+    var s = document.createElement("span");
+    s.className = pass ? "ok" : "no";
+    s.textContent = pass ? "OK  " : "FEHLT  ";
+    d.appendChild(s);
+    d.appendChild(document.createTextNode(label));
+    document.getElementById(hostId).appendChild(d);
+  }
+
+  // Syntax has to be probed through the Function constructor. Written inline,
+  // a single unsupported operator would be a parse error and take this whole
+  // script down before it rendered anything.
+  function syntaxWorks(source) {
+    try {
+      new Function(source);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  line("syntax", "?. optional chaining (Chromium 80)", syntaxWorks("var a = {}; return a?.b;"));
+  line("syntax", "?? nullish coalescing (Chromium 80)", syntaxWorks("var a = null; return a ?? 1;"));
+  line("syntax", "??= logical assignment (Chromium 85)", syntaxWorks("var a = null; a ??= 1; return a;"));
+  line("syntax", "class static block (Chromium 94)", syntaxWorks("class A { static { } } return A;"));
+
+  line("api", "Array.prototype.at (Chromium 92)", typeof [].at === "function");
+  line("api", "String.prototype.replaceAll (Chromium 85)", typeof "".replaceAll === "function");
+  line("api", "Object.hasOwn (Chromium 93)", typeof Object.hasOwn === "function");
+  line("api", "structuredClone (Chromium 98)", typeof window.structuredClone === "function");
+  line("api", "customElements", typeof window.customElements !== "undefined");
+  line("api", "Shadow DOM attachShadow", typeof Element.prototype.attachShadow === "function");
+  line("api", "adoptedStyleSheets (Chromium 73 / Safari 16.4)", "adoptedStyleSheets" in Document.prototype);
+
+  var supports = window.CSS && CSS.supports;
+  line("css", "flexbox gap (Chromium 84)", !!supports && CSS.supports("display", "flex") && CSS.supports("gap", "6px"));
+  line("css", ":is() selector (Chromium 88)", !!supports && CSS.supports("selector(:is(a))"));
+})();
+</script>
+
+</body>
+</html>
