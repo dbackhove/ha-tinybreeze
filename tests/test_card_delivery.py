@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from custom_components.tinybreeze import _async_register_card_resource
-from custom_components.tinybreeze.const import CARD_URL, DIAGNOSTIC_URL, DOMAIN
+from custom_components.tinybreeze.const import CARD_URL, DOMAIN
 
 
 def _card_resources(hass: HomeAssistant) -> list[dict]:
@@ -121,32 +121,6 @@ async def test_registering_the_same_url_twice_does_not_duplicate_it(
 
     assert len(_card_resources(hass)) == 1
     assert _card_resources(hass)[0]["url"] == url
-
-
-async def test_the_webview_check_page_is_served(hass: HomeAssistant, hass_client) -> None:
-    """A compatibility probe that can be reached from the failing device itself.
-
-    The card is delivered under a versioned url, so when a client renders
-    "Custom element doesn't exist" there is no way to tell from the outside
-    whether that client is holding a stale bundle or running a WebView too
-    old to evaluate the current one. This page is served under its own,
-    unversioned url that no client has ever cached, so it answers that
-    question on the device rather than by inference.
-
-    Asserted over real HTTP rather than against the registered path config:
-    the point is that a browser can actually fetch it.
-    """
-    assert await async_setup_component(hass, DOMAIN, {})
-    await hass.async_block_till_done()
-
-    response = await (await hass_client()).get(DIAGNOSTIC_URL)
-
-    assert response.status == 200
-    body = await response.text()
-    # The reading we are after -- the engine's own version -- and the oldest
-    # syntax the card relies on being native.
-    assert "Chromium" in body
-    assert "nullish coalescing" in body
 
 
 async def test_yaml_resource_mode_is_left_alone(hass: HomeAssistant) -> None:

@@ -16,7 +16,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import CARD_FILENAME, CARD_URL, DIAGNOSTIC_FILENAME, DIAGNOSTIC_URL, DOMAIN
+from .const import CARD_FILENAME, CARD_URL, DOMAIN
 from .coordinator import TinybreezeCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -46,18 +46,9 @@ async def _async_serve_card(hass: HomeAssistant) -> None:
         _LOGGER.warning("Tinybreeze card bundle missing at %s, not serving it", card_path)
         return
 
-    paths = [StaticPathConfig(CARD_URL, str(card_path), cache_headers=True)]
-
-    # Served *without* cache headers, unlike the card. The page reports what
-    # the browser in front of it can do, so it has to be re-readable after an
-    # upgrade or a cache reset; a cached copy would keep answering with the
-    # state of the world at the moment it was first fetched, which is the
-    # exact confusion it exists to end.
-    diagnostic_path = Path(__file__).parent / "www" / DIAGNOSTIC_FILENAME
-    if await hass.async_add_executor_job(diagnostic_path.is_file):
-        paths.append(StaticPathConfig(DIAGNOSTIC_URL, str(diagnostic_path), cache_headers=False))
-
-    await hass.http.async_register_static_paths(paths)
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(card_path), cache_headers=True)]
+    )
 
     # The query string busts the browser cache on upgrade. It comes from the
     # manifest rather than a second constant, which would eventually drift --

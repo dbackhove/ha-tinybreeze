@@ -31,12 +31,3 @@ ROOM_RANGES: Final = {
 # repository, so it cannot be a second, Lovelace-category entry.
 CARD_FILENAME: Final = "tinybreeze-card.js"
 CARD_URL: Final = "/tinybreeze_static/tinybreeze-card.js"
-
-# A browser-compatibility probe, reachable from whichever device is failing.
-# Deliberately NOT versioned like the card is: a client that renders "Custom
-# element doesn't exist" may be holding a stale bundle or may be running a
-# WebView too old for the current one, and a url nobody has ever cached is
-# what tells those two apart. Temporary -- it comes out once the floor is
-# settled. See www/webview-check.html.
-DIAGNOSTIC_FILENAME: Final = "webview-check.html"
-DIAGNOSTIC_URL: Final = "/tinybreeze_static/webview-check.html"
